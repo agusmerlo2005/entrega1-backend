@@ -1,13 +1,20 @@
 [
   {
-    "id": "1",
-    "title": "Producto 1",
-    "description": "Prueba de entrega",
-    "code": "P001",
-    "price": 100,
-    "status": true,
-    "stock": 10,
-    "category": "General",
-    "thumbnails": []
+    "id": "1772486074961",
+    "title": "Teclado Gamer",
+    "price": "5000",
+    "status": true
+  },
+  {
+    "id": "1772486123961",
+    "title": "Monitor 24\" Lg",
+    "price": "10000",
+    "status": true
+  },
+  {
+    "id": "1772486149039",
+    "title": "MousePad Rgb",
+    "price": "1000",
+    "status": true
   }
 ]
