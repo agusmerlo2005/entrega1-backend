@@ -1,0 +1,34 @@
+<h1>Nuestros Productos</h1>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px;">
+    {{#each products}}
+        <div style="border: 1px solid #ccc; padding: 15px; border-radius: 8px; width: 200px;">
+            <h3>{{this.title}}</h3>
+            <p>Categoría: {{this.category}}</p>
+            <p>Precio: ${{this.price}}</p>
+            <button onclick="addToCart('{{this._id}}')">Agregar al Carrito</button>
+        </div>
+    {{/each}}
+</div>
+
+<hr>
+
+<div style="margin-top: 20px; text-align: center;">
+    {{#if pagination.hasPrevPage}}
+        <a href="{{pagination.prevLink}}"> << Anterior </a>
+    {{/if}}
+
+    <span> Página {{pagination.page}} de {{pagination.totalPages}} </span>
+
+    {{#if pagination.hasNextPage}}
+        <a href="{{pagination.nextLink}}"> Siguiente >> </a>
+    {{/if}}
+</div>
+
+<script>
+    // Función básica para probar el botón (luego la conectarás a tu API de carritos)
+    function addToCart(pid) {
+        console.log("Producto agregado:", pid);
+        alert("Producto agregado al carrito: " + pid);
+    }
+</script>

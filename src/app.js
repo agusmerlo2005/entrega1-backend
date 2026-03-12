@@ -1,13 +1,22 @@
 import express from 'express';
 import { engine } from 'express-handlebars';
 import { Server } from 'socket.io';
+import mongoose from 'mongoose'; // Nuevo: Importamos mongoose
 import productsRouter from './routes/products.router.js';
-import viewsRouter from './routes/views.router.js'; // Ruta nueva para las vistas
-import ProductManager from './managers/ProductManager.js';
+import cartsRouter from './routes/carts.router.js'; // Importante para los nuevos endpoints de carritos
+import viewsRouter from './routes/views.router.js';
+import productModel from './models/product.model.js'; // Traemos el modelo para los sockets
 
 const app = express();
 const PORT = 8080;
-const manager = new ProductManager('./src/data/products.json');
+
+// ----- CONEXIÓN A MONGODB -----
+
+const MONGO_URL = "mongodb+srv://agusmerlo2005_db_user:qjFSDJu4UArPu9cY@coderhouse.7jyhhxg.mongodb.net/ecommerce?retryWrites=true&w=majority&appName=Coderhouse";
+
+mongoose.connect(MONGO_URL)
+    .then(() => console.log("✅ Conectado con éxito a MongoDB"))
+    .catch(error => console.error("❌ Error al conectar a MongoDB:", error));
 
 // Configuración de Handlebars
 app.engine('handlebars', engine());
@@ -15,34 +24,45 @@ app.set('view engine', 'handlebars');
 app.set('views', './src/views');
 
 app.use(express.json());
-app.use(express.static('./src/public')); // Carpeta para el JS del cliente
+app.use(express.urlencoded({ extended: true })); // Para manejar datos de formularios
+app.use(express.static('./src/public'));
 
 // Rutas
 app.use('/api/products', productsRouter);
+app.use('/api/carts', cartsRouter); // Registramos la ruta de carritos
 app.use('/', viewsRouter);
 
-const httpServer = app.listen(PORT, () => console.log(`Servidor en http://localhost:${PORT}`));
+const httpServer = app.listen(PORT, () => console.log(`🚀 Servidor en http://localhost:${PORT}`));
 
-// Configuración de Socket.io (Websockets)
+// ----- CONFIGURACIÓN DE SOCKET.IO -----
 const io = new Server(httpServer);
 
 io.on('connection', async (socket) => {
-    console.log("Nuevo cliente conectado");
+    console.log("🤝 Nuevo cliente conectado");
     
-    // Enviamos los productos apenas se conecta
-    const products = await manager.getProducts();
+    // Enviamos los productos desde la base de datos
+    const products = await productModel.find().lean();
     socket.emit('updateProducts', products);
 
-    // Escuchamos cuando el cliente agrega un producto desde el formulario de sockets
+    // Escuchamos cuando el cliente agrega un producto
     socket.on('newProduct', async (prod) => {
-        await manager.addProduct(prod);
-        const updatedProducts = await manager.getProducts();
-        io.emit('updateProducts', updatedProducts); // Avisa a TODOS los clientes
+        try {
+            await productModel.create(prod); // Creamos en MongoDB
+            const updatedProducts = await productModel.find().lean();
+            io.emit('updateProducts', updatedProducts);
+        } catch (error) {
+            console.log("Error al agregar producto por socket:", error);
+        }
     });
 
+    // Escuchamos cuando el cliente elimina un producto
     socket.on('deleteProduct', async (id) => {
-        await manager.deleteProduct(id);
-        const updatedProducts = await manager.getProducts();
-        io.emit('updateProducts', updatedProducts);
+        try {
+            await productModel.findByIdAndDelete(id); // Borramos en MongoDB
+            const updatedProducts = await productModel.find().lean();
+            io.emit('updateProducts', updatedProducts);
+        } catch (error) {
+            console.log("Error al eliminar producto por socket:", error);
+        }
     });
 });
